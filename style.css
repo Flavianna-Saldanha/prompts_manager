@@ -167,10 +167,23 @@ body {
   position: fixed;
   top: 24px;
   left: 24px;
-  z-index: 0;
+  z-index: 1200;
   background: var(--gray-800);
   border-radius: 50%;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.open-toggle.moved {
+  transition: left 0.3s ease, right 0.3s ease, transform 0.3s ease;
+}
+
+@media (min-width: 950px) {
+  .open-toggle.moved {
+    right: auto;
+    left: calc(400px - 48px);
+    top: 24px;
+    z-index: 1200;
+  }
 }
 
 .sidebar {
@@ -258,6 +271,12 @@ body {
   margin-top: 20px;
 }
 
+.prompt-item.selected {
+  background: rgba(72, 99, 247, 0.08);
+  border-left: 3px solid var(--accent-600);
+  padding-left: 12px;
+}
+
 .prompt-item-content {
   display: flex;
   flex-direction: column;
@@ -310,6 +329,12 @@ body {
   .open-toggle {
     display: block;
     top: 38px;
+  }
+
+  .open-toggle.moved {
+    left: calc(400px - 100px);
+    top: 24px;
+    z-index: 1200;
   }
 
   .sidebar {

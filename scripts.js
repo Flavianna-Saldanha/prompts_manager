@@ -33,11 +33,15 @@ function updateEditableWrapperState(element, wrapper) {
 function openSidebar() {
   elements.sidebar.classList.add("open")
   elements.sidebar.classList.remove("collapsed")
+  if (elements.btnOpen) elements.btnOpen.classList.add("moved")
+  if (elements.btnCollapse) elements.btnCollapse.style.display = "none"
 }
 
 function closeSidebar() {
   elements.sidebar.classList.remove("open")
   elements.sidebar.classList.add("collapsed")
+  if (elements.btnOpen) elements.btnOpen.classList.remove("moved")
+  if (elements.btnCollapse) elements.btnCollapse.style.display = ""
 }
 
 // Atualiza o estado de todos os elementos editáveis
@@ -62,19 +66,18 @@ function save() {
   const content = elements.promptContent.innerHTML.trim()
   const hasContent = elements.promptContent.textContent.trim()
 
+  // procura se existe um prompt selecionado atualmente
+  const existingPrompt = state.prompts.find((p) => p.id === state.selectedId)
+  const isNew = !existingPrompt
+
   if (!title || !hasContent) {
     alert("Título e conteúdo não podem estar vazios.")
     return
   }
-
-  if (state.selectedId) {
+  if (existingPrompt) {
     // Editando um prompt existente
-    const existingPrompt = state.prompts.find((p) => p.id === state.selectedId)
-
-    if (existingPrompt) {
-      existingPrompt.title = title || "Sem título"
-      existingPrompt.content = content || "Sem conteúdo"
-    }
+    existingPrompt.title = title || "Sem título"
+    existingPrompt.content = content || "Sem conteúdo"
   } else {
     // Criando um novo prompt
     const newPrompt = {
@@ -90,6 +93,15 @@ function save() {
   renderList(elements.search.value)
   persist()
   alert("Prompt salvo com sucesso!")
+
+  // Se for um novo prompt, limpe os inputs para permitir criar outro rapidamente
+  if (isNew) {
+    state.selectedId = null
+    elements.promptTitle.textContent = ""
+    elements.promptContent.textContent = ""
+    updateAllEditableStates()
+    elements.promptTitle.focus()
+  }
 }
 
 function persist() {
@@ -139,11 +151,35 @@ function renderList(filterText = "") {
 }
 
 function newPrompt() {
-  state.selectedId = null
-  elements.promptTitle.textContent = ""
+  // Cria um novo prompt numerado automaticamente e seleciona ele
+  const count = state.prompts.length + 1
+  const newPromptItem = {
+    id: Date.now().toString(36),
+    title: `Novo prompt ${count}`,
+    content: "",
+  }
+
+  state.prompts.unshift(newPromptItem)
+  state.selectedId = newPromptItem.id
+
+  renderList(elements.search.value)
+  persist()
+
+  // Carrega o novo prompt nos campos editáveis
+  elements.promptTitle.textContent = newPromptItem.title
   elements.promptContent.textContent = ""
   updateAllEditableStates()
   elements.promptTitle.focus()
+
+  // marcar o item na lista e rolar até ele
+  const itemEl = elements.list.querySelector(`[data-id="${newPromptItem.id}"]`)
+  if (itemEl) {
+    // remove seleção anterior
+    const prev = elements.list.querySelector(".prompt-item.selected")
+    if (prev) prev.classList.remove("selected")
+    itemEl.classList.add("selected")
+    itemEl.scrollIntoView({ behavior: "smooth", block: "center" })
+  }
 }
 
 function copySelected() {
@@ -196,6 +232,11 @@ elements.list.addEventListener("click", function (event) {
       elements.promptTitle.textContent = prompt.title
       elements.promptContent.innerHTML = prompt.content
       updateAllEditableStates()
+      // destaca item selecionado
+      const prev = elements.list.querySelector(".prompt-item.selected")
+      if (prev) prev.classList.remove("selected")
+      const current = elements.list.querySelector(`[data-id="${id}"]`)
+      if (current) current.classList.add("selected")
     }
   }
 })
@@ -217,8 +258,25 @@ function init() {
   }
 
   // Eventos para abrir/fechar sidebar
-  elements.btnOpen.addEventListener("click", openSidebar)
+  elements.btnOpen.addEventListener("click", function () {
+    // Alterna comportamento: se estiver aberta, fecha; senão, abre.
+    if (elements.sidebar.classList.contains("open")) {
+      closeSidebar()
+    } else {
+      openSidebar()
+    }
+  })
+
   elements.btnCollapse.addEventListener("click", closeSidebar)
+
+  // Ajusta posição do botão open conforme estado inicial da sidebar
+  if (elements.sidebar.classList.contains("open")) {
+    if (elements.btnOpen) elements.btnOpen.classList.add("moved")
+    if (elements.btnCollapse) elements.btnCollapse.style.display = "none"
+  } else {
+    if (elements.btnOpen) elements.btnOpen.classList.remove("moved")
+    if (elements.btnCollapse) elements.btnCollapse.style.display = ""
+  }
 
   updateAllEditableStates()
 }
